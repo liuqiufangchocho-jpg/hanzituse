@@ -1,0 +1,2 @@
+Hanzi Coloring Platform v1.0.0
+Platform Core v1.0.0

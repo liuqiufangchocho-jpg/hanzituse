@@ -1,0 +1,1210 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>汉字找一找 · 涂色</title>
+<style>
+/* ── 共用变量 ── */
+:root{
+  --bg:#f4f1fb;--card:#fff;--ink:#3a3550;--ink-soft:#7a7392;
+  --line:#e7e1f3;--lav:#b9a7ec;--lav-deep:#8e74e0;
+  --mint:#9fe3c5;--amber:#ffd27a;--radius:16px;
+  --shadow:0 10px 30px rgba(101,78,170,.12);
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{font-family:"PingFang SC","Microsoft YaHei","Heiti SC",sans-serif;color:var(--ink);min-height:100vh;}
+
+/* ════════════════════════════════
+   教师模式
+════════════════════════════════ */
+#teacherApp{
+  background:
+    radial-gradient(1200px 500px at 110% -10%,#efe7ff 0%,transparent 60%),
+    radial-gradient(900px 400px at -10% 110%,#e3f7ee 0%,transparent 55%),
+    var(--bg);
+  min-height:100vh;
+}
+.topbar{display:flex;align-items:center;gap:14px;padding:18px 26px;
+  background:rgba(255,255,255,.7);backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20;}
+.logo-dot{width:38px;height:38px;border-radius:12px;
+  background:conic-gradient(from 20deg,#5bc236,#ed1c24,#ec008c,#ffd400,#5bc236);
+  box-shadow:0 4px 14px rgba(0,0,0,.12);flex:none;}
+.topbar h1{font-size:20px;margin:0;letter-spacing:.5px;}
+.topbar .sub{font-size:12.5px;color:var(--ink-soft);margin-top:2px;}
+.layout{display:grid;grid-template-columns:380px 1fr;gap:22px;padding:22px;align-items:start;}
+@media(max-width:980px){.layout{grid-template-columns:1fr;}}
+.panel{display:flex;flex-direction:column;gap:16px;}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px 16px 18px;}
+.card h2{font-size:14px;margin:0 0 12px;display:flex;align-items:center;gap:8px;color:var(--ink);}
+.card h2 .pip{width:9px;height:9px;border-radius:3px;background:var(--lav);}
+label.field{display:block;margin-bottom:12px;}
+label.field>span{display:block;font-size:12.5px;color:var(--ink-soft);margin-bottom:5px;}
+input[type=text],input[type=number],select{
+  width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:10px;
+  font-size:14px;color:var(--ink);background:#fbfaff;font-family:inherit;outline:none;transition:.15s;}
+input[type=text]:focus,input[type=number]:focus,select:focus{
+  border-color:var(--lav);box-shadow:0 0 0 3px rgba(142,116,224,.15);background:#fff;}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.items{display:flex;flex-direction:column;gap:8px;}
+.item{display:grid;align-items:center;gap:8px;
+  background:#faf8ff;border:1px solid var(--line);border-radius:12px;padding:8px;}
+.item.target{grid-template-columns:1fr 42px 64px 30px;}
+.item.distract{grid-template-columns:1fr 64px 30px;}
+.item input[type=text]{text-align:center;font-size:16px;}
+.item input[type=number]{padding:8px 6px;text-align:center;}
+.swatch{width:42px;height:38px;border:none;padding:0;border-radius:9px;cursor:pointer;background:transparent;}
+.swatch::-webkit-color-swatch-wrapper{padding:3px;}
+.swatch::-webkit-color-swatch{border:1px solid rgba(0,0,0,.15);border-radius:7px;}
+.del{width:30px;height:34px;border:none;border-radius:9px;cursor:pointer;
+  background:#fbe9e9;color:#cf5b5b;font-size:18px;line-height:1;}
+.del:hover{background:#f7d6d6;}
+.add-btn{margin-top:10px;width:100%;padding:9px;border:1.5px dashed var(--lav);
+  background:#f6f2ff;color:var(--lav-deep);border-radius:11px;cursor:pointer;
+  font-size:13.5px;font-family:inherit;font-weight:600;}
+.add-btn:hover{background:#efe8ff;}
+.palette{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;}
+.palette .pchip{width:20px;height:20px;border-radius:6px;border:1px solid rgba(0,0,0,.12);cursor:pointer;}
+.hint{font-size:12px;color:var(--ink-soft);line-height:1.6;margin-top:4px;}
+.warn{color:#c46a14;background:#fff4e0;border:1px solid #ffe2b0;
+  border-radius:10px;padding:8px 10px;font-size:12.5px;margin-top:8px;display:none;}
+.actions{display:flex;flex-direction:column;gap:10px;}
+.btn{border:none;border-radius:12px;padding:13px;font-size:15px;cursor:pointer;
+  font-family:inherit;font-weight:700;letter-spacing:.5px;transition:.15s;}
+.btn-primary{background:linear-gradient(135deg,#9b80ec,#8e74e0);color:#fff;box-shadow:0 8px 20px rgba(142,116,224,.35);}
+.btn-primary:hover{transform:translateY(-1px);}
+.btn-green{background:linear-gradient(135deg,#4ade80,#22c55e);color:#fff;box-shadow:0 8px 20px rgba(34,197,94,.3);}
+.btn-green:hover{transform:translateY(-1px);}
+.btn-ghost{background:#fff;border:1.5px solid var(--lav);color:var(--lav-deep);}
+.btn-ghost:hover{background:#f6f2ff;}
+/* 预览 */
+.preview-col{position:sticky;top:84px;}
+.preview-bar{display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:10px;color:var(--ink-soft);font-size:12.5px;}
+.preview-wrap{background:#dcd6ec;border-radius:18px;padding:18px;
+  display:flex;justify-content:center;align-items:flex-start;
+  overflow:auto;max-height:calc(100vh - 150px);box-shadow:inset 0 2px 10px rgba(0,0,0,.06);}
+.scale-holder{transform-origin:top center;}
+
+/* ── A4 工作表 ── */
+.sheet{width:210mm;height:297mm;background:#fff;padding:6mm;
+  box-shadow:0 14px 40px rgba(0,0,0,.18);color:#000;}
+.frame{width:100%;height:100%;border:2.2px solid #000;display:flex;flex-direction:column;}
+.ws-title{border-bottom:2.2px solid #000;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  height:27mm;flex:none;font-weight:800;font-size:13mm;letter-spacing:6px;}
+.ws-classline{font-size:4.2mm;font-weight:600;letter-spacing:1px;margin-top:2mm;font-family:"Arial",sans-serif;}
+.ws-legend{border-bottom:2.2px solid #000;flex:none;height:30mm;display:flex;align-items:center;padding:0 6mm;}
+.legend-inner{display:flex;width:100%;justify-content:space-around;align-items:center;gap:4mm;}
+.legend-item{display:flex;flex-direction:column;align-items:center;gap:3mm;flex:1;min-width:0;}
+.legend-dot{width:11mm;height:11mm;border-radius:50%;border:1px solid rgba(0,0,0,.25);flex:none;
+  -webkit-print-color-adjust:exact;print-color-adjust:exact;}
+.legend-box{border:1.6px solid #000;min-width:18mm;height:11mm;padding:0 3mm;
+  display:flex;align-items:center;justify-content:center;font-size:7mm;font-weight:700;max-width:100%;}
+.ws-field{flex:1;position:relative;overflow:hidden;}
+.bubble{position:absolute;border:1.7px solid #000;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;aspect-ratio:1;background:#fff;}
+.bubble span{line-height:1;font-weight:600;white-space:nowrap;}
+.ws-footer{flex:none;text-align:center;font-size:3mm;letter-spacing:2px;
+  color:#555;padding:1.5mm 0;font-weight:600;}
+/* 字体 */
+.font-kai{font-family:"Kaiti SC","STKaiti","KaiTi","楷体_GB2312","楷体",serif;}
+.font-hei{font-family:"PingFang SC","Microsoft YaHei","Heiti SC","SimHei","黑体",sans-serif;}
+.font-yuan{font-family:"Yuanti SC","YouYuan","幼圆","圆体",sans-serif;}
+.font-song{font-family:"Songti SC","SimSun","宋体",serif;}
+
+/* ════════════════════════════════
+   分享弹窗
+════════════════════════════════ */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);backdrop-filter:blur(4px);z-index:100;}
+.modal-box{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:101;
+  background:#fff;border-radius:20px;padding:28px;width:min(490px,92vw);
+  box-shadow:0 20px 60px rgba(0,0,0,.25);}
+.modal-title{font-size:18px;font-weight:700;margin-bottom:6px;}
+.modal-hint{font-size:13px;color:var(--ink-soft);margin-bottom:14px;line-height:1.55;}
+.modal-url{width:100%;height:88px;padding:10px 12px;border:1px solid var(--line);
+  border-radius:10px;font-size:11.5px;font-family:monospace;resize:none;
+  color:var(--ink);outline:none;background:#faf8ff;}
+.modal-acts{display:flex;gap:10px;margin-top:12px;}
+.modal-acts .btn{flex:1;padding:11px;}
+.copy-ok{font-size:13px;color:#22c55e;text-align:center;margin-top:6px;display:none;font-weight:600;}
+.modal-note{font-size:11.5px;color:#c46a14;background:#fff4e0;border:1px solid #ffe2b0;
+  border-radius:10px;padding:9px 11px;margin-top:12px;line-height:1.6;}
+
+/* ════════════════════════════════
+   学生模式
+════════════════════════════════ */
+#studentApp{
+  display:none;min-height:100vh;
+  background:
+    radial-gradient(800px 400px at 90% -5%,#efe7ff 0%,transparent 55%),
+    radial-gradient(600px 400px at -5% 95%,#e3f7ee 0%,transparent 55%),
+    var(--bg);
+  padding:20px 16px 48px;
+}
+.st-wrap{width:100%;max-width:620px;margin:0 auto;}
+
+/* 标题区 */
+.st-header{background:#fff;border:2.2px solid #000;border-bottom:none;
+  border-radius:12px 12px 0 0;display:flex;flex-direction:column;
+  align-items:center;padding:14px 20px 10px;}
+.st-title{font-weight:800;font-size:clamp(22px,5vw,34px);letter-spacing:4px;text-align:center;}
+.st-classline{font-size:clamp(11px,2.5vw,13.5px);margin-top:5px;
+  font-family:"Arial",sans-serif;font-weight:600;letter-spacing:.5px;}
+
+/* 图例 / 颜色选择区 */
+.st-legend{background:#fff;border:2.2px solid #000;border-bottom:none;
+  display:flex;flex-wrap:wrap;justify-content:space-around;
+  padding:10px 8px;gap:6px;}
+.st-leg-item{display:flex;flex-direction:column;align-items:center;gap:6px;
+  cursor:pointer;padding:6px 10px;border-radius:12px;
+  border:3px solid transparent;transition:.15s;user-select:none;}
+.st-leg-item:hover{background:rgba(0,0,0,.04);}
+.st-leg-item.active{border-color:var(--ink);background:rgba(58,53,80,.07);}
+.st-leg-item.active .st-leg-dot{box-shadow:0 0 0 3px rgba(58,53,80,.25);}
+.st-leg-dot{width:clamp(34px,6vw,46px);height:clamp(34px,6vw,46px);border-radius:50%;
+  border:1.5px solid rgba(0,0,0,.18);}
+.st-leg-box{border:1.5px solid #000;
+  width:clamp(34px,6vw,46px);height:clamp(28px,5vw,36px);
+  display:flex;align-items:center;justify-content:center;
+  font-size:clamp(14px,3.5vw,20px);font-weight:700;}
+
+/* 圆圈格 */
+.st-grid{background:#fff;border:2.2px solid #000;border-bottom:none;
+  padding:12px;display:grid;gap:8px;}
+.st-bubble{aspect-ratio:1;border:1.7px solid #000;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;
+  background:#fff;transition:background .1s,transform .08s;
+  font-weight:600;position:relative;user-select:none;-webkit-tap-highlight-color:transparent;}
+.st-bubble:active{transform:scale(.9);}
+.st-bubble span{line-height:1;white-space:nowrap;pointer-events:none;}
+/* 检查结果 */
+.st-bubble.ok{border:2.5px solid #22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.22);}
+.st-bubble.ng{border:2.5px solid #ef4444;box-shadow:0 0 0 3px rgba(239,68,68,.22);}
+.bk-badge{position:absolute;top:-7px;right:-7px;width:20px;height:20px;
+  border-radius:50%;display:none;align-items:center;justify-content:center;
+  font-size:12px;font-weight:800;line-height:1;border:2px solid #fff;}
+.ok .bk-badge{display:flex;background:#22c55e;color:#fff;}
+.ng .bk-badge{display:flex;background:#ef4444;color:#fff;}
+
+/* 操作栏 */
+.st-actions{background:#fff;border:2.2px solid #000;border-bottom:none;
+  padding:10px 14px;display:flex;gap:10px;}
+.st-result{background:#fff;border:2.2px solid #000;border-bottom:none;
+  padding:10px 16px;text-align:center;font-size:16px;font-weight:700;display:none;}
+.st-footer{background:#fff;border:2.2px solid #000;border-radius:0 0 12px 12px;
+  text-align:center;font-size:11px;letter-spacing:2px;
+  color:#555;padding:7px 8px;font-weight:600;}
+/* 学生按钮 */
+.sbtn{flex:1;border:none;border-radius:10px;padding:11px 8px;font-size:14px;
+  cursor:pointer;font-family:inherit;font-weight:700;transition:.15s;}
+.sbtn-clear{background:#fff;border:1.5px solid var(--lav);color:var(--lav-deep);}
+.sbtn-clear:hover{background:#f6f2ff;}
+.sbtn-check{background:linear-gradient(135deg,#4ade80,#22c55e);color:#fff;
+  box-shadow:0 6px 16px rgba(34,197,94,.28);}
+.sbtn-check:hover{transform:translateY(-1px);}
+.sbtn-retry{background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#fff;
+  box-shadow:0 6px 16px rgba(245,158,11,.28);}
+.sbtn-retry:hover{transform:translateY(-1px);}
+
+/* 颜色提示条（选中时显示） */
+.color-hint{text-align:center;font-size:12.5px;color:var(--ink-soft);
+  padding:4px 0 0;display:none;}
+.color-hint.show{display:block;}
+
+
+/* ════════════════════════════════
+   Platform task integration
+════════════════════════════════ */
+.platform-task-card .platform-builder-grid{grid-template-columns:1fr;gap:12px;}
+.platform-task-card .platform-field.platform-span-2{grid-column:auto;}
+.platform-task-card .platform-input,
+.platform-task-card .platform-textarea{
+  border:1.5px solid var(--line);background:#fbfaff;padding:10px 12px;font-size:14px;
+}
+.platform-task-card .platform-textarea{min-height:96px;}
+.platform-task-card .platform-label{font-size:12.5px;color:var(--ink);font-weight:700;}
+.platform-task-card .platform-help{font-size:11.5px;color:var(--ink-soft);}
+.platform-task-card .platform-list-status{font-size:12px;margin-top:3px;}
+
+.share-task-code{
+  display:none;background:#eef9f3;border:1px solid #bfe8cf;border-radius:10px;
+  padding:10px 12px;margin-top:10px;font-size:12px;color:#22613c;line-height:1.55;
+}
+
+.student-task-gate{
+  background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px;
+  margin-bottom:16px;box-shadow:var(--shadow);text-align:left;
+}
+.student-task-gate[hidden]{display:none!important;}
+.student-task-gate h2{font-size:21px;margin:0 0 6px;color:var(--lav-deep);}
+.student-task-gate .gate-sub{font-size:13px;color:var(--ink-soft);margin:0 0 14px;line-height:1.6;}
+.student-task-gate .platform-task-info{margin-top:0;margin-bottom:14px;padding:13px;border-radius:14px;}
+.student-task-gate .platform-task-info-grid{grid-template-columns:1fr;gap:6px;}
+.student-task-gate .platform-student-grid{grid-template-columns:1fr 1fr;}
+.student-task-gate .platform-select{border:1.5px solid var(--line);background:#fbfaff;padding:10px 12px;}
+.student-task-gate .gate-start{width:100%;margin-top:12px;}
+.student-task-gate .gate-error{color:#b91c1c;font-weight:800;line-height:1.6;white-space:pre-line;}
+#studentApp.task-pending .st-header,
+#studentApp.task-pending .st-legend,
+#studentApp.task-pending .color-hint,
+#studentApp.task-pending .st-grid,
+#studentApp.task-pending .st-actions,
+#studentApp.task-pending .st-result,
+#studentApp.task-pending .st-footer{display:none!important;}
+#studentApp:not(.task-pending) #studentTaskGate{display:none!important;}
+.platform-submit-status{font-size:12px;line-height:1.5;margin-top:8px;text-align:center;}
+.sbtn-cert{background:linear-gradient(135deg,#fff3bf,#ffd166);color:#725000;box-shadow:0 6px 16px rgba(245,190,60,.25);}
+.sbtn-cert:hover{transform:translateY(-1px);}
+
+@media(max-width:620px){
+  .student-task-gate .platform-student-grid{grid-template-columns:1fr;}
+}
+
+/* ── 打印 ── */
+@media print{
+  @page{size:A4 portrait;margin:0;}
+  body{background:#fff;}
+  .no-print,#shareModal,#studentApp{display:none !important;}
+  .layout{display:block;padding:0;}
+  .preview-col{position:static;}
+  .preview-bar{display:none;}
+  .preview-wrap{background:none;padding:0;overflow:visible;max-height:none;box-shadow:none;}
+  .scale-holder{transform:none !important;}
+  .sheet{box-shadow:none;margin:0;}
+}
+</style>
+<link rel="stylesheet" href="./platform/platform-ui.css">
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════
+     教师模式
+══════════════════════════════════════════ -->
+<div id="teacherApp">
+<div class="topbar no-print">
+  <div class="logo-dot"></div>
+  <div>
+    <h1>汉字找一找 · 涂色 PDF 生成器</h1>
+    <div class="sub">输入词语 · 配色 · 干扰项 · 生成链接 · 导出 PDF</div>
+  </div>
+</div>
+
+<div class="layout">
+  <div class="panel no-print">
+
+    <div class="card">
+      <h2><span class="pip"></span>标题</h2>
+      <label class="field" style="margin-bottom:0">
+        <span>标题</span>
+        <input type="text" id="title" value="找一找　涂色">
+      </label>
+    </div>
+
+    <div class="card">
+      <h2><span class="pip" style="background:var(--mint)"></span>目标字（要涂色的字）</h2>
+      <div class="items" id="targetList"></div>
+      <button class="add-btn" id="addTarget">＋ 添加目标字</button>
+      <div class="hint">每行 = 一个字／词 + 颜色 + 出现次数。颜色会显示在图例里。</div>
+      <div class="palette" id="palette"></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="pip" style="background:var(--amber)"></span>干扰字（不涂色 · 可选）</h2>
+      <div class="items" id="distractList"></div>
+      <button class="add-btn" id="addDistract">＋ 添加干扰字</button>
+      <div class="hint">干扰字不进图例；学生不涂色即为正确。</div>
+    </div>
+
+    <div class="card">
+      <h2><span class="pip" style="background:var(--lav)"></span>版面设置</h2>
+      <div class="row2">
+        <label class="field"><span>每行圆圈数（列数）</span>
+          <input type="number" id="cols" value="6" min="3" max="12">
+        </label>
+        <label class="field"><span>圆圈大小</span>
+          <select id="fill">
+            <option value="0.74">小</option>
+            <option value="0.82" selected>中</option>
+            <option value="0.9">大</option>
+          </select>
+        </label>
+      </div>
+      <label class="field" style="margin-bottom:0"><span>字体</span>
+        <select id="font">
+          <option value="font-kai" selected>楷体</option>
+          <option value="font-hei">黑体</option>
+          <option value="font-yuan">圆体</option>
+          <option value="font-song">宋体</option>
+        </select>
+      </label>
+      <div class="warn" id="warnBox"></div>
+      <div class="hint" id="statLine"></div>
+    </div>
+
+    <div class="card platform-task-card">
+      <h2><span class="pip" style="background:#6fc3e8"></span>在线任务</h2>
+      <div class="platform-builder-grid">
+        <div class="platform-field">
+          <label class="platform-label" for="taskTitle">任务标题 <span class="platform-label-note">（选填）</span></label>
+          <input class="platform-input" id="taskTitle" type="text" placeholder="例：9G1 汉字涂色复习">
+        </div>
+        <div class="platform-field">
+          <label class="platform-label" for="studentList">学生名单 <span class="platform-label-note">（选填，但建议填写）</span></label>
+          <textarea class="platform-textarea" id="studentList" placeholder="9G1,Lina&#10;9G1,Sara"></textarea>
+          <div class="platform-help">格式：班级,姓名 或 班级 姓名；一行一名学生。班级名称含空格时请使用逗号。</div>
+          <div class="platform-list-status" id="studentListStatus"></div>
+        </div>
+        <div class="platform-field">
+          <label class="platform-label" for="taskDeadline">截止日期 <span class="platform-label-note">（选填）</span></label>
+          <input class="platform-input" id="taskDeadline" type="date">
+        </div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-ghost" id="reshuffle">🔀 重新排列圆圈</button>
+      <button class="btn btn-green" id="shareBtn">🔗 生成学生分享链接</button>
+      <button class="btn btn-primary" id="exportBtn">⬇ 导出 PDF（打印）</button>
+      <div class="hint" style="text-align:center">
+        打印时选「另存为 PDF」，在「更多设置」里把<b>页边距设为「无」</b>，效果最佳。
+      </div>
+    </div>
+  </div>
+
+  <!-- 预览 -->
+  <div class="preview-col">
+    <div class="preview-bar no-print">
+      <span>A4 预览（实际打印为矢量清晰）</span>
+      <span id="zoomLabel"></span>
+    </div>
+    <div class="preview-wrap" id="previewWrap">
+      <div class="scale-holder" id="scaleHolder">
+        <div class="sheet font-kai" id="sheet">
+          <div class="frame">
+            <div class="ws-title" id="wsTitle"></div>
+            <div class="ws-legend"><div class="legend-inner" id="wsLegend"></div></div>
+            <div class="ws-field" id="wsField"></div>
+            <div class="ws-footer" id="wsFooter"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     分享弹窗
+══════════════════════════════════════════ -->
+<div id="shareModal" style="display:none">
+  <div class="modal-overlay" id="modalOverlay"></div>
+  <div class="modal-box">
+    <div class="modal-title">🔗 学生分享链接</div>
+    <div class="modal-hint">
+      将以下任务链接发给学生。学生打开后先选择班级和姓名，再进入在线涂色任务。
+    </div>
+    <textarea class="modal-url" id="shareUrl" readonly></textarea>
+    <div class="share-task-code" id="shareTaskCode"></div>
+    <div class="modal-acts">
+      <button class="btn btn-primary" id="copyBtn">📋 复制链接</button>
+      <button class="btn btn-ghost" id="closeModal">关闭</button>
+    </div>
+    <div id="copyOk" class="copy-ok">✓ 已复制到剪贴板！</div>
+    <div class="modal-note">
+      链接中包含 Task ID，可在门户网站的数据统计中查询本任务。旧版 <code>?d=</code> 链接仍继续兼容。
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     学生模式
+══════════════════════════════════════════ -->
+<div id="studentApp">
+  <div class="st-wrap">
+    <div class="student-task-gate" id="studentTaskGate" hidden>
+      <h2>Chinese Character Coloring</h2>
+      <p class="gate-sub">Review the task details, select your class and name, then start the activity.</p>
+      <div class="platform-task-info" id="studentTaskInfo"></div>
+      <div class="platform-student-grid" id="studentIdentityGrid">
+        <div class="platform-field">
+          <label class="platform-label" for="studentClassSelect">Class</label>
+          <select class="platform-select" id="studentClassSelect">
+            <option value="">Select your class</option>
+          </select>
+        </div>
+        <div class="platform-field">
+          <label class="platform-label" for="studentNameSelect">Name</label>
+          <select class="platform-select" id="studentNameSelect">
+            <option value="">Select your class first</option>
+          </select>
+        </div>
+      </div>
+      <div class="platform-student-message" id="studentGateMessage"></div>
+      <button class="btn btn-primary gate-start" id="studentStartTask">Start Activity</button>
+    </div>
+    <div class="st-header">
+      <div class="st-title" id="stTitle">找一找　涂色</div>
+      <div class="st-classline">Class:&nbsp;____________&nbsp;&nbsp;&nbsp;Name:&nbsp;_________________________</div>
+    </div>
+    <div class="st-legend" id="stLegend"></div>
+    <div class="color-hint" id="colorHint"></div>
+    <div class="st-grid" id="stGrid"></div>
+    <div class="st-actions" id="stActions">
+      <button class="sbtn sbtn-clear" id="stClear">🗑 Clear All</button>
+      <button class="sbtn sbtn-check" id="stCheck">✓ Check Answers</button>
+    </div>
+    <div class="st-result" id="stResult"></div>
+    <div class="platform-submit-status" id="platformSubmitStatus"></div>
+    <div class="st-footer">TEACHER LIU'S CHINESE LEARNING STUDIO</div>
+  </div>
+</div>
+
+<script src="./platform/supabase-config.js"></script>
+<script src="./platform/platform-core.js"></script>
+<script>
+/* ════════════════════════════════════════════
+   汉字涂色 v1.0 · Platform Core 1.0.0
+   工具函数
+════════════════════════════════════════════ */
+function esc(s){return(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+
+const GAME_KEY="hanzi_coloring";
+const GAME_NAME="Chinese Character Coloring";
+const APP_VERSION="1.0.0";
+const Platform=window.TeacherLiuPlatform||null;
+let currentTask=null;
+let isTaskMode=false;
+let pendingTaskConfig=null;
+let selectedClassName="";
+let selectedStudentName="";
+let studentStartedAt=null;
+let taskResultSubmitted=false;
+let checkAttempts=0;
+let certificateUnlocked=false;
+let activeStudentConfig=null;
+
+function ensurePlatformReady(){
+  if(Platform&&Platform.ensureReady()) return true;
+  alert("任务系统文件没有正确加载。请确认 index.html 与 platform 文件夹一起上传。");
+  return false;
+}
+
+function mulberry32(a){
+  return function(){
+    a|=0;a=a+0x6D2B79F5|0;
+    let t=Math.imul(a^a>>>15,1|a);
+    t=t+Math.imul(t^t>>>7,61|t)^t;
+    return((t^t>>>14)>>>0)/4294967296;
+  };
+}
+
+/* URL 编码/解码（支持中文）*/
+function encodeConfig(cfg){
+  try{ return btoa(encodeURIComponent(JSON.stringify(cfg))); }
+  catch(e){ return null; }
+}
+function decodeConfig(str){
+  try{ return JSON.parse(decodeURIComponent(atob(str))); }
+  catch(e){ return null; }
+}
+
+/* 构建并打乱字池（教师/学生共用）*/
+function buildPool(targets,distractors,seed){
+  const pool=[];
+  (targets||[]).filter(t=>t.char&&t.char.trim()).forEach(t=>{
+    for(let n=0;n<t.count;n++) pool.push({char:t.char.trim(),color:t.color});
+  });
+  (distractors||[]).filter(d=>d.char&&d.char.trim()).forEach(d=>{
+    for(let n=0;n<d.count;n++) pool.push({char:d.char.trim(),color:null});
+  });
+  const rng=mulberry32(seed);
+  for(let i=pool.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
+  return pool;
+}
+
+/* ════════════════════════════════════════════
+   教师模式
+════════════════════════════════════════════ */
+const PALETTE=["#5BC236","#ED1C24","#EC008C","#FFD400","#29ABE2","#F7931E","#7B4FE0","#00B5AD","#8B5A2B","#555555"];
+let targets=[
+  {char:"子",color:"#5BC236",count:13},
+  {char:"飞",color:"#ED1C24",count:13},
+  {char:"了",color:"#EC008C",count:13},
+  {char:"工",color:"#FFD400",count:13},
+];
+let distractors=[];
+let seed=(Math.random()*1e9)|0;
+
+const targetList=document.getElementById('targetList');
+const distractList=document.getElementById('distractList');
+
+function buildTargetRows(){
+  targetList.innerHTML="";
+  targets.forEach((t,i)=>{
+    const row=document.createElement('div');row.className="item target";
+    row.innerHTML=`
+      <input type="text" value="${esc(t.char)}" data-i="${i}" data-k="char" maxlength="4" placeholder="字">
+      <input type="color" class="swatch" value="${t.color}" data-i="${i}" data-k="color">
+      <input type="number" value="${t.count}" min="1" max="40" data-i="${i}" data-k="count">
+      <button class="del" data-del="t" data-i="${i}">×</button>`;
+    targetList.appendChild(row);
+  });
+}
+function buildDistractRows(){
+  distractList.innerHTML="";
+  distractors.forEach((d,i)=>{
+    const row=document.createElement('div');row.className="item distract";
+    row.innerHTML=`
+      <input type="text" value="${esc(d.char)}" data-i="${i}" data-k="char" maxlength="4" placeholder="字">
+      <input type="number" value="${d.count}" min="1" max="40" data-i="${i}" data-k="count">
+      <button class="del" data-del="d" data-i="${i}">×</button>`;
+    distractList.appendChild(row);
+  });
+}
+
+// 调色板
+const paletteEl=document.getElementById('palette');
+PALETTE.forEach(c=>{
+  const chip=document.createElement('div');
+  chip.className="pchip";chip.style.background=c;chip.title=c;
+  chip.onclick=()=>{if(targets.length){targets[targets.length-1].color=c;buildTargetRows();render();}};
+  paletteEl.appendChild(chip);
+});
+
+// 事件委托
+targetList.addEventListener('input',e=>{
+  const i=+e.target.dataset.i,k=e.target.dataset.k;if(!k)return;
+  if(k==="count") targets[i].count=Math.max(1,parseInt(e.target.value)||1);
+  else targets[i][k]=e.target.value;
+  render();
+});
+distractList.addEventListener('input',e=>{
+  const i=+e.target.dataset.i,k=e.target.dataset.k;if(!k)return;
+  if(k==="count") distractors[i].count=Math.max(1,parseInt(e.target.value)||1);
+  else distractors[i][k]=e.target.value;
+  render();
+});
+document.addEventListener('click',e=>{
+  const d=e.target.dataset.del;if(!d)return;
+  const i=+e.target.dataset.i;
+  if(d==="t") targets.splice(i,1); else distractors.splice(i,1);
+  buildTargetRows();buildDistractRows();render();
+});
+document.getElementById('addTarget').onclick=()=>{
+  targets.push({char:"",color:PALETTE[targets.length%PALETTE.length],count:8});
+  buildTargetRows();render();
+};
+document.getElementById('addDistract').onclick=()=>{
+  distractors.push({char:"",count:6});buildDistractRows();render();
+};
+['title','cols','fill'].forEach(id=>document.getElementById(id).addEventListener('input',render));
+document.getElementById('font').addEventListener('change',render);
+document.getElementById('reshuffle').onclick=()=>{seed=(Math.random()*1e9)|0;render();};
+document.getElementById('exportBtn').onclick=()=>{fitPreview();setTimeout(()=>window.print(),60);};
+
+// 在线任务 / 分享链接
+function getCurrentColoringConfig(){
+  const validTargets=targets.filter(t=>t.char&&t.char.trim()).map(t=>({
+    char:t.char.trim(),color:t.color,count:Math.max(1,Number(t.count)||1)
+  }));
+  if(!validTargets.length){
+    alert("请至少设置一个目标字。");
+    return null;
+  }
+  const validDistractors=distractors.filter(d=>d.char&&d.char.trim()).map(d=>({
+    char:d.char.trim(),count:Math.max(1,Number(d.count)||1)
+  }));
+  return {
+    title:document.getElementById('title').value,
+    targets:validTargets,
+    distractors:validDistractors,
+    cols:Math.max(3,Math.min(12,parseInt(document.getElementById('cols').value)||6)),
+    fill:parseFloat(document.getElementById('fill').value),
+    font:document.getElementById('font').value,
+    seed
+  };
+}
+
+function updateStudentListStatus(){
+  const input=document.getElementById('studentList');
+  const box=document.getElementById('studentListStatus');
+  if(!input||!box||!Platform) return;
+  const raw=input.value.trim();
+  if(!raw){
+    box.textContent='';box.className='platform-list-status';return;
+  }
+  const parsed=Platform.parseStudentListDetailed(raw);
+  if(parsed.invalidLines.length){
+    box.className='platform-list-status error';
+    box.textContent='格式错误：第 '+parsed.invalidLines.map(x=>x.lineNumber).join('、')+' 行。请使用“9G1,Lina”或“9G1 Lina”。';
+    return;
+  }
+  box.className='platform-list-status ok';
+  box.textContent='已识别 '+parsed.summary.classes+' 个班级、'+parsed.summary.students+' 名学生。'+(parsed.duplicateCount?' 已自动忽略 '+parsed.duplicateCount+' 条重复记录。':'');
+}
+
+async function createPlatformTaskLink(){
+  const cfg=getCurrentColoringConfig();
+  if(!cfg) return;
+  if(!ensurePlatformReady()) return;
+
+  const rawList=document.getElementById('studentList').value.trim();
+  const parsed=Platform.parseStudentListDetailed(rawList);
+  if(parsed.invalidLines.length){
+    updateStudentListStatus();
+    alert('学生名单中存在格式错误，请先修正。');
+    return;
+  }
+
+  const expiresAt=Platform.toDeadlineIso(document.getElementById('taskDeadline').value);
+  const taskTitle=document.getElementById('taskTitle').value.trim() || (GAME_NAME+' · '+cfg.title);
+
+  try{
+    const created=await Platform.createTask({
+      creator_id:null,
+      creator_type:'anonymous',
+      teacher_name:null,
+      game_key:GAME_KEY,
+      game_name:GAME_NAME,
+      task_title:taskTitle,
+      class_data:parsed.classData,
+      word_data:{
+        targetWords:cfg.targets.map(t=>t.char),
+        targets:cfg.targets,
+        distractors:cfg.distractors
+      },
+      settings:{
+        coloringConfig:cfg,
+        appVersion:APP_VERSION,
+        platformCoreVersion:Platform.version
+      },
+      source_url:window.location.href.split('?')[0].split('#')[0],
+      expires_at:expiresAt,
+      status:'active'
+    });
+
+    const url=Platform.buildTaskLink(created.task_code,window.location.href);
+    document.getElementById('shareUrl').value=url;
+    document.getElementById('copyOk').style.display='none';
+    const codeBox=document.getElementById('shareTaskCode');
+    codeBox.style.display='block';
+    codeBox.innerHTML='Task ID: <strong>'+esc(created.task_code||'')+'</strong><br>Status: Active<br>Deadline: '+esc(expiresAt?Platform.formatDeadline(expiresAt,'en-GB'):'None');
+    document.getElementById('shareModal').style.display='block';
+  }catch(err){
+    console.error(err);
+    alert('生成学生链接失败：\n'+(err&&err.message?err.message:String(err)));
+  }
+}
+
+document.getElementById('shareBtn').onclick=createPlatformTaskLink;
+
+document.getElementById('closeModal').onclick=closeModal;
+document.getElementById('modalOverlay').onclick=closeModal;
+function closeModal(){document.getElementById('shareModal').style.display='none';}
+document.getElementById('copyBtn').onclick=()=>{
+  const ta=document.getElementById('shareUrl');
+  if(navigator.clipboard){
+    navigator.clipboard.writeText(ta.value).then(showCopyOk).catch(()=>fallbackCopy(ta));
+  } else fallbackCopy(ta);
+};
+function fallbackCopy(ta){ta.select();ta.setSelectionRange(0,99999);document.execCommand('copy');showCopyOk();}
+function showCopyOk(){const el=document.getElementById('copyOk');el.style.display='block';setTimeout(()=>el.style.display='none',2500);}
+
+/* ── 教师预览渲染 ── */
+const FW=193,FH=222; // 场地尺寸(mm)
+
+function render(){
+  // 标题
+  document.getElementById('wsTitle').innerHTML=
+    `<span>${esc(document.getElementById('title').value)}</span>
+     <div class="ws-classline">Class: ____________&nbsp;&nbsp;&nbsp;Name: _________________________</div>`;
+  // 字体
+  document.getElementById('sheet').className="sheet "+document.getElementById('font').value;
+  // 图例
+  const leg=document.getElementById('wsLegend');leg.innerHTML="";
+  const vt=targets.filter(t=>t.char.trim());
+  vt.forEach(t=>{
+    const it=document.createElement('div');it.className="legend-item";
+    it.innerHTML=`<div class="legend-dot" style="background:${t.color}"></div>
+                  <div class="legend-box">${esc(t.char)}</div>`;
+    leg.appendChild(it);
+  });
+  // 页脚
+  const ft=document.getElementById('wsFooter');
+  ft.style.display="block";
+  ft.textContent="TEACHER LIU'S CHINESE LEARNING STUDIO";
+  // 字池
+  const pool=buildPool(targets,distractors,seed);
+  const N=pool.length;
+  const wb=document.getElementById('warnBox');
+  document.getElementById('statLine').textContent=
+    `共 ${N} 个圆圈 · 目标 ${vt.length} 种 · 干扰 ${distractors.filter(d=>d.char.trim()).length} 种`;
+  if(N===0){wb.style.display="none";fitPreview();return;}
+  const cols=Math.max(3,Math.min(12,parseInt(document.getElementById('cols').value)||6));
+  const fill=parseFloat(document.getElementById('fill').value);
+  const rows=Math.ceil(N/cols);
+  const cW=FW/cols,cH=FH/rows,base=Math.min(cW,cH);
+  const D=base*fill,jit=Math.max(0,(base-D)/2*0.85);
+  if(D<9){wb.style.display="block";wb.textContent=`圆圈较小（≈${D.toFixed(1)}mm），可减少字数或列数。`;}
+  else wb.style.display="none";
+  const field=document.getElementById('wsField');field.innerHTML="";
+  const rp=mulberry32(seed^0x9e3779b9);
+  for(let i=0;i<N;i++){
+    const r=Math.floor(i/cols),c=i%cols;
+    const inRow=(r<rows-1)?cols:(N-cols*(rows-1));
+    const sX=(FW-inRow*cW)/2;
+    let cx=sX+cW*(c+.5)+(rp()*2-1)*jit;
+    let cy=cH*(r+.5)+(rp()*2-1)*jit;
+    const b=document.createElement('div');b.className="bubble";
+    const dPct=D/FW*100;
+    b.style.cssText=`width:${dPct}%;left:${cx/FW*100}%;top:${cy/FH*100}%;transform:translate(-50%,-50%)`;
+    const len=[...pool[i].char].length;
+    const fmm=D*(len<=1?.5:len===2?.34:.46/len);
+    b.innerHTML=`<span style="font-size:${fmm}mm">${esc(pool[i].char)}</span>`;
+    field.appendChild(b);
+  }
+  fitPreview();
+}
+
+function fitPreview(){
+  const wrap=document.getElementById('previewWrap');
+  const holder=document.getElementById('scaleHolder');
+  holder.style.transform="scale(1)";
+  const sw=document.getElementById('sheet').getBoundingClientRect().width;
+  const av=wrap.clientWidth-36;
+  const s=Math.min(1,av/sw);
+  holder.style.transform=`scale(${s})`;
+  document.getElementById('zoomLabel').textContent="缩放 "+Math.round(s*100)+"%";
+}
+window.addEventListener('resize',fitPreview);
+
+/* ════════════════════════════════════════════
+   学生模式
+════════════════════════════════════════════ */
+let stPool=[];
+let selColor=null;   // 当前选中颜色
+let isChecked=false;
+
+function initStudent(cfg){
+  activeStudentConfig=cfg;
+  isChecked=false;
+  selColor=null;
+  checkAttempts=0;
+  taskResultSubmitted=false;
+  certificateUnlocked=false;
+  const submitStatus=document.getElementById('platformSubmitStatus');
+  if(submitStatus){submitStatus.textContent='';submitStatus.className='platform-submit-status';}
+
+  // 标题 & 字体
+  document.getElementById('stTitle').textContent=cfg.title||"找一找　涂色";
+  const classLine=document.querySelector('.st-classline');
+  if(classLine&&selectedStudentName){
+    classLine.textContent='Class: '+(selectedClassName||'—')+'    Name: '+selectedStudentName;
+  }else if(classLine){
+    classLine.innerHTML='Class:&nbsp;____________&nbsp;&nbsp;&nbsp;Name:&nbsp;_________________________';
+  }
+  const app=document.getElementById('studentApp');
+  app.classList.remove('font-kai','font-hei','font-yuan','font-song');
+  app.classList.add(cfg.font||'font-kai');
+
+  // 字池（与打印版完全相同的顺序）
+  stPool=buildPool(cfg.targets,cfg.distractors,cfg.seed);
+
+  // ── 图例（可点击选色）──
+  const legEl=document.getElementById('stLegend');legEl.innerHTML="";
+  const vt=(cfg.targets||[]).filter(t=>t.char&&t.char.trim());
+  vt.forEach(t=>{
+    const item=document.createElement('div');item.className="st-leg-item";
+    item.dataset.color=t.color;
+    item.innerHTML=`<div class="st-leg-dot" style="background:${t.color}"></div>
+                    <div class="st-leg-box">${esc(t.char)}</div>`;
+    item.addEventListener('click',()=>pickColor(t.color,item));
+    legEl.appendChild(item);
+  });
+
+  // ── 圆圈格 ──
+  const gridEl=document.getElementById('stGrid');gridEl.innerHTML="";
+  const cols=cfg.cols||6;
+  gridEl.style.gridTemplateColumns=`repeat(${cols},1fr)`;
+
+  stPool.forEach((item,i)=>{
+    const b=document.createElement('div');b.className="st-bubble";
+    b.dataset.idx=i;
+    b.dataset.cc=item.color||"";   // correct color (empty string = distractor)
+    b.dataset.fc="";               // filled color
+    const sp=document.createElement('span');sp.textContent=item.char;
+    const bk=document.createElement('div');bk.className="bk-badge";
+    b.appendChild(sp);b.appendChild(bk);
+    b.addEventListener('click',()=>paintBubble(b));
+    gridEl.appendChild(b);
+  });
+
+  // 字号（渲染后计算）
+  requestAnimationFrame(()=>setStudentFontSizes());
+  window.addEventListener('resize',setStudentFontSizes);
+
+  // 按钮
+  document.getElementById('stClear').addEventListener('click',clearAll);
+  document.getElementById('stCheck').addEventListener('click',checkAnswers);
+}
+
+function setStudentFontSizes(){
+  const gridEl=document.getElementById('stGrid');
+  const bs=gridEl.querySelectorAll('.st-bubble');
+  if(!bs.length)return;
+  const sz=bs[0].getBoundingClientRect().width;
+  if(sz<2){requestAnimationFrame(setStudentFontSizes);return;}
+  bs.forEach((b,i)=>{
+    if(i>=stPool.length)return;
+    const len=[...stPool[i].char].length;
+    b.querySelector('span').style.fontSize=(sz*(len<=1?.44:len===2?.30:.22))+'px';
+  });
+}
+
+function pickColor(color,itemEl){
+  if(selColor===color){
+    // 再点同一个 → 取消选色
+    selColor=null;
+    document.querySelectorAll('.st-leg-item').forEach(i=>i.classList.remove('active'));
+    document.getElementById('colorHint').classList.remove('show');
+    return;
+  }
+  selColor=color;
+  document.querySelectorAll('.st-leg-item').forEach(i=>i.classList.toggle('active',i.dataset.color===color));
+  const hint=document.getElementById('colorHint');
+  hint.textContent='Color selected — tap a circle to color it; tap the legend again to switch or deselect.';
+  hint.classList.add('show');
+}
+
+function paintBubble(b){
+  if(isChecked)return;
+  if(!selColor){
+    // 未选色时点圆圈 → 擦除
+    b.style.background="#fff";b.dataset.fc="";
+    return;
+  }
+  // 已选同色 → 擦除；否则涂色
+  if(b.dataset.fc===selColor){
+    b.style.background="#fff";b.dataset.fc="";
+  } else {
+    b.style.background=selColor;b.dataset.fc=selColor;
+  }
+}
+
+function clearAll(){
+  isChecked=false;selColor=null;
+  document.querySelectorAll('.st-leg-item').forEach(i=>i.classList.remove('active'));
+  document.getElementById('colorHint').classList.remove('show');
+  document.querySelectorAll('.st-bubble').forEach(b=>{
+    b.className="st-bubble";
+    b.style.background="#fff";b.dataset.fc="";
+    b.querySelector('.bk-badge').textContent="";
+  });
+  const res=document.getElementById('stResult');res.style.display="none";
+  rebuildActionBar(false);
+}
+
+function checkAnswers(){
+  isChecked=true;
+  checkAttempts++;
+  let ok=0;
+  document.querySelectorAll('.st-bubble').forEach(b=>{
+    const cc=b.dataset.cc;
+    const fc=b.dataset.fc||"";
+    const bk=b.querySelector('.bk-badge');
+    const isCorrect = cc===""? fc==="" : fc.toLowerCase()===cc.toLowerCase();
+    b.classList.remove('ok','ng');
+    b.classList.add(isCorrect?'ok':'ng');
+    bk.textContent=isCorrect?'✓':'✗';
+    if(isCorrect)ok++;
+  });
+  const total=stPool.length;
+  const pct=total?Math.round(ok/total*100):0;
+  const res=document.getElementById('stResult');
+  const emoji=pct===100?'🎉':pct>=80?'😊':pct>=60?'🤔':'💪';
+  res.textContent=`${emoji}  ${ok} / ${total} Correct (${pct}%)`;
+  res.style.color=pct===100?"#22c55e":pct>=80?"#3a3550":"#ef4444";
+  res.style.display="block";
+  if(pct===100){
+    certificateUnlocked=true;
+    submitColoringResult({ok,total,pct});
+  }
+  rebuildActionBar(true);
+}
+
+function rebuildActionBar(showRetry){
+  const bar=document.getElementById('stActions');
+  bar.innerHTML="";
+  const clrBtn=document.createElement('button');
+  clrBtn.className="sbtn sbtn-clear";clrBtn.textContent="🗑 Clear All";
+  clrBtn.addEventListener('click',clearAll);bar.appendChild(clrBtn);
+  if(showRetry){
+    const rtBtn=document.createElement('button');
+    rtBtn.className="sbtn sbtn-retry";rtBtn.textContent="↩ Try Again";
+    rtBtn.addEventListener('click',retryAnswers);bar.appendChild(rtBtn);
+  } else {
+    const ckBtn=document.createElement('button');
+    ckBtn.className="sbtn sbtn-check";ckBtn.textContent="✓ Check Answers";
+    ckBtn.addEventListener('click',checkAnswers);bar.appendChild(ckBtn);
+  }
+  if(certificateUnlocked){
+    const certBtn=document.createElement('button');
+    certBtn.className="sbtn sbtn-cert";
+    certBtn.textContent="🏅 Download Certificate";
+    certBtn.addEventListener('click',downloadCertificate);
+    bar.appendChild(certBtn);
+  }
+}
+
+function retryAnswers(){
+  // 保留颜色，清除批改标记
+  isChecked=false;
+  document.querySelectorAll('.st-bubble').forEach(b=>{
+    b.classList.remove('ok','ng');
+    b.querySelector('.bk-badge').textContent="";
+  });
+  document.getElementById('stResult').style.display="none";
+  rebuildActionBar(false);
+}
+
+
+/* ════════════════════════════════════════════
+   Platform 学生任务 / 成绩 / Certificate
+════════════════════════════════════════════ */
+function getTaskIdFromUrl(){
+  const p=new URLSearchParams(window.location.search);
+  return p.get('taskId')||p.get('taskid')||p.get('task')||p.get('task_code')||'';
+}
+
+function showTaskGateError(message){
+  document.getElementById('teacherApp').style.display='none';
+  const app=document.getElementById('studentApp');
+  app.style.display='block';
+  app.classList.add('task-pending');
+  const gate=document.getElementById('studentTaskGate');
+  gate.hidden=false;
+  gate.innerHTML='<h2>Chinese Character Coloring</h2><div class="gate-error">'+esc(message)+'</div>';
+}
+
+function setupTaskGate(task){
+  const gate=document.getElementById('studentTaskGate');
+  gate.hidden=false;
+  const state=Platform.getTaskState(task);
+  const deadline=task.expires_at?Platform.formatDeadline(task.expires_at,'en-GB'):'None';
+  document.getElementById('studentTaskInfo').innerHTML=
+    '<div class="platform-task-info-grid">'+
+    '<div class="platform-task-info-row"><strong>Task:</strong> '+esc(task.task_title||task.game_name||GAME_NAME)+'</div>'+ 
+    '<div class="platform-task-info-row"><strong>Task ID:</strong> '+esc(task.task_code||'')+'</div>'+ 
+    '<div class="platform-task-info-row"><strong>Status:</strong> <span class="platform-status-pill '+state.code+'">'+state.label+'</span></div>'+ 
+    '<div class="platform-task-info-row"><strong>Deadline:</strong> '+esc(deadline)+'</div>'+ 
+    '</div>';
+
+  const classData=Array.isArray(task.class_data)?task.class_data:[];
+  const identity=document.getElementById('studentIdentityGrid');
+  const classSelect=document.getElementById('studentClassSelect');
+  const nameSelect=document.getElementById('studentNameSelect');
+  selectedClassName='';selectedStudentName='';
+  if(!classData.length){
+    identity.style.display='none';
+  }else{
+    identity.style.display='grid';
+    classSelect.innerHTML='<option value="">Select your class</option>'+classData.map(row=>'<option value="'+esc(String(row.className||''))+'">'+esc(String(row.className||''))+'</option>').join('');
+    nameSelect.innerHTML='<option value="">Select your class first</option>';
+    classSelect.onchange=function(){
+      selectedClassName=classSelect.value;
+      selectedStudentName='';
+      const found=classData.find(row=>String(row.className||'')===selectedClassName);
+      nameSelect.innerHTML='<option value="">Select your name</option>'+(found&&Array.isArray(found.students)?found.students:[]).map(name=>'<option value="'+esc(String(name))+'">'+esc(String(name))+'</option>').join('');
+    };
+    nameSelect.onchange=function(){selectedStudentName=nameSelect.value;};
+  }
+  document.getElementById('studentGateMessage').textContent='';
+}
+
+async function startTaskActivity(){
+  const msg=document.getElementById('studentGateMessage');
+  msg.textContent='';
+  const classData=currentTask&&Array.isArray(currentTask.class_data)?currentTask.class_data:[];
+  if(classData.length){
+    selectedClassName=document.getElementById('studentClassSelect').value.trim();
+    selectedStudentName=document.getElementById('studentNameSelect').value.trim();
+    if(!selectedClassName||!selectedStudentName){
+      msg.textContent='Please select your class and name.';
+      return;
+    }
+  }
+  try{
+    const fresh=await Platform.loadTask(currentTask.task_code);
+    if(fresh) currentTask=fresh;
+    const state=Platform.getTaskState(currentTask);
+    if(!state.canPlay){
+      showTaskGateError(state.code==='closed'?'This task has been closed by the teacher.':'This task has expired.');
+      return;
+    }
+  }catch(err){
+    console.error(err);
+    msg.textContent='Could not verify the task. Please try again.';
+    return;
+  }
+
+  const app=document.getElementById('studentApp');
+  app.classList.remove('task-pending');
+  document.getElementById('studentTaskGate').hidden=true;
+  studentStartedAt=Date.now();
+  initStudent(pendingTaskConfig);
+}
+
+async function loadPlatformTask(taskCode){
+  document.getElementById('teacherApp').style.display='none';
+  const app=document.getElementById('studentApp');
+  app.style.display='block';
+  app.classList.add('task-pending');
+  if(!ensurePlatformReady()){
+    showTaskGateError('Task system is not available.');
+    return;
+  }
+  try{
+    const task=await Platform.loadTask(taskCode);
+    if(!task) throw new Error('Task not found.');
+    currentTask=task;
+    isTaskMode=true;
+    const state=Platform.getTaskState(task);
+    if(!state.canPlay){
+      showTaskGateError(state.code==='closed'?'This task has been closed by the teacher.':'This task has expired.');
+      return;
+    }
+    const cfg=task.settings&&task.settings.coloringConfig;
+    if(!cfg||!Array.isArray(cfg.targets)||!cfg.targets.length) throw new Error('This task does not contain coloring settings.');
+    pendingTaskConfig=cfg;
+    setupTaskGate(task);
+    document.title='Chinese Character Coloring';
+  }catch(err){
+    console.error(err);
+    showTaskGateError('Task loading failed. Please check the original task link.');
+  }
+}
+
+async function submitColoringResult(result){
+  if(!isTaskMode||!currentTask||taskResultSubmitted) return;
+  taskResultSubmitted=true;
+  const status=document.getElementById('platformSubmitStatus');
+  if(status){status.textContent='Saving result…';status.className='platform-submit-status';}
+  const durationSeconds=Math.max(1,Math.round((Date.now()-(studentStartedAt||Date.now()))/1000));
+  try{
+    await Platform.submitBestResult({
+      task:currentTask,
+      gameKey:GAME_KEY,
+      className:selectedClassName||'',
+      studentName:selectedStudentName||'',
+      score:100,
+      accuracy:100,
+      durationSeconds,
+      resultData:{
+        activityTitle:pendingTaskConfig?pendingTaskConfig.title:'',
+        targetCharacters:pendingTaskConfig&&Array.isArray(pendingTaskConfig.targets)?pendingTaskConfig.targets.map(t=>t.char):[],
+        totalCircles:result.total,
+        correctCircles:result.ok,
+        checkAttempts,
+        columns:pendingTaskConfig?pendingTaskConfig.cols:null
+      }
+    });
+    if(status){status.textContent='✓ Result saved';status.className='platform-submit-status success';}
+  }catch(err){
+    console.error('Result submit failed:',err);
+    taskResultSubmitted=false;
+    if(status){status.textContent='Result could not be saved. Tap Check Answers again to retry.';status.className='platform-submit-status error';}
+  }
+}
+
+function downloadCertificate(){
+  const canvas=document.createElement('canvas');
+  canvas.width=1600;canvas.height=1100;
+  const ctx=canvas.getContext('2d');
+  const grad=ctx.createLinearGradient(0,0,1600,1100);
+  grad.addColorStop(0,'#f9f6ff');grad.addColorStop(.5,'#ffffff');grad.addColorStop(1,'#f1fff8');
+  ctx.fillStyle=grad;ctx.fillRect(0,0,1600,1100);
+
+  ctx.strokeStyle='#8e74e0';ctx.lineWidth=12;ctx.strokeRect(42,42,1516,1016);
+  ctx.strokeStyle='#ffd166';ctx.lineWidth=4;ctx.strokeRect(66,66,1468,968);
+  ctx.textAlign='center';
+
+  ctx.fillStyle='#7a7392';ctx.font='700 30px Arial, sans-serif';
+  ctx.fillText("TEACHER LIU'S CHINESE LEARNING STUDIO",800,150);
+
+  ctx.fillStyle='#6f57c7';ctx.font='700 72px Georgia, serif';
+  ctx.fillText('CERTIFICATE OF COMPLETION',800,285);
+
+  ctx.fillStyle='#7a7392';ctx.font='32px Arial, sans-serif';
+  ctx.fillText('This certificate confirms the successful completion of',800,390);
+
+  ctx.fillStyle='#3a3550';ctx.font='700 54px Arial, sans-serif';
+  ctx.fillText('CHINESE CHARACTER COLORING CHALLENGE',800,510);
+
+  ctx.strokeStyle='#ddd5f4';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(360,560);ctx.lineTo(1240,560);ctx.stroke();
+
+  const cfg=activeStudentConfig||pendingTaskConfig;
+  const targetText=(cfg&&Array.isArray(cfg.targets)?cfg.targets:targets).filter(t=>t&&t.char).map(t=>t.char).join(' · ');
+  ctx.fillStyle='#3a3550';ctx.font='30px Arial, sans-serif';
+  if(targetText) ctx.fillText('Target Characters: '+targetText,800,655);
+
+  const completedDate=new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'long',year:'numeric'});
+  ctx.fillStyle='#7a7392';ctx.font='27px Arial, sans-serif';
+  ctx.fillText('Completed on '+completedDate,800,745);
+  if(currentTask&&currentTask.task_code){ctx.fillText('Task ID: '+currentTask.task_code,800,795);}
+
+  ctx.fillStyle='#ffd166';ctx.beginPath();ctx.arc(800,900,50,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#ffffff';ctx.font='700 50px Arial, sans-serif';ctx.fillText('★',800,918);
+  ctx.fillStyle='#6f57c7';ctx.font='700 30px Arial, sans-serif';
+  ctx.fillText('Challenge Completed Successfully!',800,995);
+
+  const link=document.createElement('a');
+  link.download='Chinese_Character_Coloring_Certificate.png';
+  link.href=canvas.toDataURL('image/png');
+  link.click();
+}
+
+/* ════════════════════════════════════════════
+   初始化：判断模式
+════════════════════════════════════════════ */
+(async function init(){
+  const deadline=document.getElementById('taskDeadline');
+  if(deadline) deadline.min=new Date().toISOString().slice(0,10);
+  const studentList=document.getElementById('studentList');
+  if(studentList){studentList.addEventListener('input',updateStudentListStatus);updateStudentListStatus();}
+  const startBtn=document.getElementById('studentStartTask');
+  if(startBtn) startBtn.addEventListener('click',startTaskActivity);
+
+  const taskId=getTaskIdFromUrl();
+  if(taskId){
+    await loadPlatformTask(taskId);
+    return;
+  }
+
+  const params=new URLSearchParams(window.location.search);
+  const d=params.get('d');
+  if(d){
+    const cfg=decodeConfig(d);
+    if(cfg&&cfg.targets&&cfg.seed!=null){
+      document.getElementById('teacherApp').style.display='none';
+      document.getElementById('studentApp').style.display='block';
+      document.title=(cfg.title||"找一找")+" · 涂色";
+      studentStartedAt=Date.now();
+      initStudent(cfg);
+    } else {
+      alert('链接无效或已损坏，将显示教师界面。');
+      startTeacher();
+    }
+  } else {
+    startTeacher();
+  }
+})();
+
+function startTeacher(){
+  buildTargetRows();buildDistractRows();render();
+}
+</script>
+</body>
+</html>
